@@ -18,7 +18,7 @@ DIRETORIOS_IGNORADOS = {".git", "node_modules", ".venv", "__pycache__", ".pytest
 TAMANHO_MAXIMO = 5_000_000
 
 
-def auditar_caminho(alvo: Path, repos_privados: Iterable[str] = ()) -> RelatorioAuditoria:
+def auditar_caminho(alvo: Path, repos_privados: Iterable[str] = (), contatos_publicos: Iterable[str] = ()) -> RelatorioAuditoria:
     """Executa todas as verificações no arquivo ou árvore informada."""
     raiz = alvo.resolve()
     arquivos = [raiz] if raiz.is_file() else sorted(raiz.rglob("*"))
@@ -47,7 +47,7 @@ def auditar_caminho(alvo: Path, repos_privados: Iterable[str] = ()) -> Relatorio
         verificados += 1
         achados.extend(verificar_segredos(arq, conteudo, base))
         achados.extend(auditar_manifesto_mcp(arq, conteudo, base))
-        achados.extend(verificar_publicacao(arq, conteudo, base, repos_privados=repos_privados))
+        achados.extend(verificar_publicacao(arq, conteudo, base, repos_privados=repos_privados, contatos_publicos=contatos_publicos))
 
     return RelatorioAuditoria(alvo=str(raiz), arquivos_verificados=verificados, achados=achados, nao_lidos=nao_lidos)
 
@@ -65,7 +65,7 @@ def main(argv: list[str] | None = None) -> int:
     aud = sub.add_parser("auditar", help="Audita um arquivo ou diretório.")
     aud.add_argument("alvo", type=Path, help="Diretório ou arquivo a inspecionar.")
     aud.add_argument("--formato", choices=("texto", "markdown", "json", "sarif"), default="texto")
-    aud.add_argument("--politica", type=Path, help="Arquivo JSON com repos_privados e falhar_em.")
+    aud.add_argument("--politica", type=Path, help="Arquivo JSON com repos_privados, contatos_publicos e falhar_em.")
     aud.add_argument("--falhar-em", choices=[s.value for s in Severidade], default=None)
     aud.add_argument("--saida", type=Path, help="Arquivo onde gravar o relatório.")
 
@@ -78,7 +78,12 @@ def main(argv: list[str] | None = None) -> int:
     corte_txt = args.falhar_em or str(politica.get("falhar_em", "alta"))
     corte = Severidade(corte_txt)
 
-    relatorio = auditar_caminho(args.alvo, repos_privados=privados if isinstance(privados, list) else [])
+    contatos = politica.get("contatos_publicos", [])
+    relatorio = auditar_caminho(
+        args.alvo,
+        repos_privados=privados if isinstance(privados, list) else [],
+        contatos_publicos=contatos if isinstance(contatos, list) else [],
+    )
     texto = serializar_relatorio(relatorio, args.formato)
 
     if args.saida:

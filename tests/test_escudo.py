@@ -183,3 +183,17 @@ def test_pasta_com_nome_ignorado_acima_do_alvo_nao_zera_a_auditoria(tmp_path: Pa
 
 def test_alvo_inexistente_e_erro(tmp_path: Path) -> None:
     assert main(["auditar", str(tmp_path / "nada")]) == 1
+
+
+def test_contato_publicado_de_proposito_so_passa_se_estiver_na_politica(tmp_path: Path) -> None:
+    from escudo_mcp.publicacao import verificar_publicacao
+
+    numero = "6191234" + "5678"  # em pedaços para o próprio escudo não acusar este arquivo
+    linha = f'Fale comigo: <a href="https://wa.me/55{numero}">WhatsApp</a> ou (61) {numero[2:7]}-{numero[7:]}'
+    arq = tmp_path / "index.html"
+    sem = verificar_publicacao(arq, linha, tmp_path)
+    com = verificar_publicacao(arq, linha, tmp_path, contatos_publicos=["+55 " + numero])
+    outro = verificar_publicacao(arq, linha + " e (61) 98888-" + "7777", tmp_path, contatos_publicos=[numero])
+    assert [a.regra_id for a in sem] == ["ESC-PUB-003"]
+    assert com == []
+    assert [a.regra_id for a in outro] == ["ESC-PUB-003"]

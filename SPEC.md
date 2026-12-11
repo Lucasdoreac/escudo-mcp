@@ -48,7 +48,7 @@ Em 11/12/2026, a prova com o Harness² fez 16 execuções locais, recusou 12 pro
 
 - Análise de arquivo: não roda o servidor MCP, não observa rede e não confere se a chave achada ainda vale.
 - Instrução maliciosa escrita de forma nova, sem frases que a regra conhece, passa.
-- Contato publicado de propósito também é acusado.
+- Contato publicado de propósito só deixa de ser acusado se estiver em `contatos_publicos` na política (teste `test_contato_publicado_de_proposito_so_passa_se_estiver_na_politica`).
 
 ## 7. Páginas
 

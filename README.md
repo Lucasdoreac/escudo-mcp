@@ -11,8 +11,10 @@ Confere uma pasta antes de publicar: procura **senhas e chaves esquecidas**, **c
 Precisa de Python 3.11 ou mais novo. Não tem dependência.
 
 ```bash
-PYTHONPATH=src python3 -m escudo_mcp auditar . --formato markdown --falhar-em alta
+PYTHONPATH=src python3 -m escudo_mcp auditar . --formato markdown --politica escudo-politica.json
 ```
+
+A política (`escudo-politica.json`) diz o corte de gravidade, os repositórios privados e os `contatos_publicos`: e-mails e telefones publicados de propósito, como o WhatsApp de contato deste autor. Um contato fora da lista continua sendo acusado, mesmo na mesma linha.
 
 Sai com código `2` quando acha algo da gravidade pedida ou maior, e `0` quando não acha. Para o GitHub:
 
@@ -20,7 +22,7 @@ Sai com código `2` quando acha algo da gravidade pedida ou maior, e `0` quando 
 PYTHONPATH=src python3 -m escudo_mcp auditar . --formato sarif --saida resultado.sarif
 ```
 
-Testes: `uv run --with pytest pytest -q` (72 testes em 11/12/2026).
+Testes: `uv run --with pytest pytest -q` (73 testes em 11/12/2026).
 
 ## Integração com o Harness²
 
@@ -54,5 +56,5 @@ Em 11/12/2026, o Escudo recusou 12 propostas antes da execução e impediu a gra
 
 - Lê arquivos; não roda o servidor MCP nem confere se a chave achada ainda funciona.
 - Instrução maliciosa escrita de um jeito novo, sem as frases que a regra conhece, passa.
-- Contato publicado de propósito também é acusado. A decisão de manter é sua.
+- Contato publicado de propósito só deixa de ser acusado se estiver em `contatos_publicos` na política.
 - Licença [MIT](LICENSE).
