@@ -1,66 +1,53 @@
-# Especificação técnica · `escudo-mcp`
+# Especificação · `escudo-mcp`
 
-## 1. Resumo e posicionamento (Segurança digital · 2026–2027)
+## 1. Objetivo
 
-`escudo-mcp` é um auditor estático e verificador de integração contínua para **servidores MCP, configurações de agentes de IA e repositórios antes da publicação**. Ele detecta exposição de credenciais sem imprimir segredos, identifica risco de envenenamento ou permissão excessiva em definições de ferramentas MCP, aponta dados pessoais ou referências a repositórios privados e exporta resultados em texto, Markdown, JSON e **SARIF 2.1.0** para o painel de segurança do GitHub.
+Conferir uma pasta antes de publicar e barrar três tipos de erro: segredo esquecido, configuração MCP perigosa e contato pessoal exposto. O relatório nunca mostra o segredo inteiro.
 
-### Por que este repositório existe (pesquisa de mercado)
-- Levantamentos de contratação em segurança de aplicações e nuvem para 2026–2027 mostram que projetos genéricos locais (varredores de porta simples ou exercícios isolados) são descartados na triagem inicial; o que diferencia um perfil de engenharia é **automação bloqueante em pipeline, modelo de ameaças explícito, código modular testado e formatos padronizados de auditoria (como SARIF)**.
-- Com a adoção rápida do Model Context Protocol (MCP) em times de engenharia, a nova superfície de ataque envolve: chaves gravadas em arquivos `mcp.json`/`config.toml`, ferramentas com execução irrestrita de terminal, transporte sem TLS e instruções ocultas em descrições de ferramentas (*tool poisoning*).
-
-## 2. Público e casos de uso
-
-| Público | Problema resolvido | Forma de uso |
-|---|---|---|
-| Times de engenharia usando agentes (Claude, Codex, Cursor) | Evitar vazamento de chaves, permissões amplas e URLs internas em configurações MCP | Verificação local pré-envio e bloqueio em PR |
-| Segurança de aplicações e DevSecOps | Centralizar alertas de segredos, configuração e publicação no painel do GitHub | Exportação `--formato sarif` no GitHub Actions |
-| Recrutadores técnicos e clientes de consultoria | Avaliar capacidade prática em segurança defensiva e cadeia de suprimentos de IA | Demonstração reproduzível em 1 comando e relatório técnico |
-
-## 3. Arquitetura e fluxo
+## 2. Fluxo
 
 ```text
-[Diretório / Manifesto MCP / Política]
-                 │
-                 ▼
-      ┌──────────────────────┐
-      │   Coletor de árvore  │  (ignora .git, node_modules, binários)
-      └──────────┬───────────┘
-                 │
-     ┌───────────┼───────────┐
-     ▼           ▼           ▼
-[segredos]  [mcp_auditor] [publicacao]
- entropia    shell/TLS/    PII e links
- + padrões   injeção       privados
-     │           │           │
-     └───────────┼───────────┘
-                 ▼
-      ┌──────────────────────┐
-      │  Relatório + Portão  │  -> Texto | Markdown | JSON | SARIF 2.1.0
-      └──────────────────────┘  -> Código de saída 0 (aprovado) ou 2 (bloqueado)
+pasta ou arquivo ─┬─▶ segredos.py     padrões de provedor, atribuição, endereço com senha, entropia
+                  ├─▶ mcp_auditor.py  shell direto, http sem TLS, autoaprovação, instrução escondida,
+                  │                   pacote sem versão, manifesto ilegível
+                  └─▶ publicacao.py   e-mail, telefone, link para repositório privado da política
+                            │
+                            ▼
+                      relatorio.py    texto · Markdown · JSON · SARIF 2.1.0 ─▶ código 0 ou 2
 ```
 
-## 4. Requisitos funcionais
+## 3. Requisitos e testes que os provam
 
-| Código | Requisito | Módulo | Verificação |
-|---|---|---|---|
-| `RF-01` | Detectar padrões conhecidos de chaves e strings de alta entropia em código e configurações sem jamais imprimir o valor integral encontrado (mascaramento obrigatório). | `segredos.py` | `tests/test_segredos.py` |
-| `RF-02` | Auditar manifestos e configurações MCP (`mcpServers`, JSON/TOML) quanto a comandos de shell irrestritos, ausência de aprovação/restrição explícita, transporte HTTP sem TLS e sinais de injeção de instrução em descrições. | `mcp_auditor.py` | `tests/test_mcp_auditor.py` |
-| `RF-03` | Identificar exposição de dados pessoais (e-mail pessoal, telefone, documento padrão) e links públicos apontando para repositórios privados declarados em política. | `publicacao.py` | `tests/test_publicacao.py` |
-| `RF-04` | Exportar relatório estruturado em texto, Markdown, JSON e SARIF 2.1.0 válido para integração com GitHub Code Scanning. | `relatorio.py` | `tests/test_relatorio.py` |
-| `RF-05` | Permitir limiar configurável (`--falhar-em critica|alta|media|baixa`) e política declarativa por arquivo JSON, retornando código de saída `2` quando houver violação acima do corte. | `cli.py` | `tests/test_cli.py` |
+Todos os testes ficam em `tests/test_escudo.py`.
 
-## 5. Requisitos não-funcionais
+| Código | Requisito | Teste |
+|---|---|---|
+| `RF-01` | Achar chaves e senhas por padrão de provedor, atribuição (com e sem aspas), endereço `usuario:senha@` e entropia, e gravar só o trecho mascarado. | `test_detecta_segredo_e_mascara_sem_vazar`, `test_bloqueia_segredo`, `test_endereco_do_relatorio_nao_vaza_segredo` |
+| `RF-02` | Auditar configurações MCP em JSON e TOML: shell direto, `http://` fora do computador, autoaprovação, instrução escondida em português ou inglês, `npx`/`uvx` sem versão. Manifesto que não abre vira achado. | `test_audita_manifesto_mcp_inseguro`, `test_bloqueia_mcp`, `test_audita_todas_as_ferramentas`, `test_manifesto_ilegivel_nao_passa_calado` |
+| `RF-03` | Acusar e-mail, telefone e link para repositório privado declarado na política. | `test_detecta_link_privado_e_gera_sarif` |
+| `RF-04` | Gerar SARIF 2.1.0 e sair com `2` quando houver achado igual ou acima do corte (`--falhar-em`). | `test_detecta_link_privado_e_gera_sarif`, `test_cli_bloqueia_quando_excede_corte` |
+| `RF-05` | Não acusar o que é normal: hash de integridade, UUID, `https`, `localhost`, arquivos de trava de pacote. | `test_nao_acusa_o_que_e_normal` |
+| `RF-06` | Não zerar a auditoria por engano nem aceitar alvo que não existe. | `test_pasta_com_nome_ignorado_acima_do_alvo_nao_zera_a_auditoria`, `test_alvo_inexistente_e_erro` |
 
-- **Zero dependência externa obrigatória em execução:** biblioteca padrão do Python 3.11+ (`tomllib`, `json`, `math`, `re`, `pathlib`) para rodar em qualquer ambiente restrito ou pipeline.
-- **Segurança por padrão:** nenhum achado de segredo grava o token completo em disco, terminal ou SARIF; exibe apenas prefixo e sufixo mascarados.
-- **Reprodutibilidade:** execução direta via `python3 -m unittest` / `pytest` e comando único de linha de comando.
+## 4. Requisitos não funcionais
 
-## 6. Modelo de ameaças e limitações declaradas
+- Só biblioteca padrão do Python 3.11 ou mais novo.
+- Nenhum segredo inteiro vai para terminal, arquivo ou SARIF.
 
-- **O que protege:** falhas estáticas comuns antes da publicação (chaves esquecidas, configurações MCP inseguras, instruções ocultas evidentes em descrições de ferramentas, links para repositórios privados e exposição acidental de telefone/documento).
-- **O que fica fora de escopo:** análise dinâmica de tráfego em tempo de execução, detecção semântica profunda de ataques inéditos sem padrão estrutural e validação se uma chave encontrada ainda está ativa no provedor.
+## 5. Medições
 
-## 7. Ligação com o portfólio principal
+| Data | O que | Resultado |
+|---|---|---|
+| 11/12/2026 | 25 defeitos e casos limpos plantados (tokens de seis provedores, senha simples, `.env`, chave PEM, MCP com shell, http, injeção em português e inglês, `npx` sem versão, autoaprovação, cinco casos limpos) | 25 certos. Versão anterior: 12 de 21. |
+| 11/12/2026 | 43 repositórios públicos do autor, 751 arquivos | 36 achados em 4,1 s: 32 contatos publicados de fato, 4 chaves de exemplo. Versão anterior: 711 achados, quase todos falsos. |
 
-- Página própria do repositório em [docs/index.html](docs/index.html) (publicável em `https://lucasdoreac.github.io/escudo-mcp/`).
-- Espelhada e integrada na página principal e no currículo em `https://lucasdoreac.github.io/trabalho/escudo-mcp/` e `https://lucasdoreac.github.io/cv/`.
+## 6. Limites
+
+- Análise de arquivo: não roda o servidor MCP, não observa rede e não confere se a chave achada ainda vale.
+- Instrução maliciosa escrita de forma nova, sem frases que a regra conhece, passa.
+- Contato publicado de propósito também é acusado.
+
+## 7. Páginas
+
+- Projeto: <https://lucasdoreac.github.io/escudo-mcp/>
+- Portfólio: <https://lucasdoreac.github.io/trabalho/escudo-mcp/>

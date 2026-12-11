@@ -1,50 +1,54 @@
 # `escudo-mcp`
 
-Auditor estático de segurança para **servidores MCP, configurações de agentes de IA e repositórios antes da publicação**, com exportação em **SARIF 2.1.0**, Markdown, JSON e código de saída bloqueante para integração contínua.
+Confere uma pasta antes de publicar: procura **senhas e chaves esquecidas**, **configurações MCP perigosas** e **contatos pessoais expostos**. Nunca imprime o segredo inteiro, só o começo e o fim. Gera relatório em texto, Markdown, JSON e SARIF 2.1.0 (o formato que o GitHub mostra na aba de segurança).
 
-- **Especificação técnica:** [SPEC.md](SPEC.md)
-- **Página do projeto:** [docs/index.html](docs/index.html) (`https://lucasdoreac.github.io/escudo-mcp/`)
-- **Portfólio principal:** [lucasdoreac.github.io](https://lucasdoreac.github.io/)
+- **Especificação:** [SPEC.md](SPEC.md)
+- **Página do projeto:** <https://lucasdoreac.github.io/escudo-mcp/>
+- **Portfólio:** <https://lucasdoreac.github.io/>
 
-## O problema que resolve
+## Rodar
 
-Equipes usando agentes de código e servidores MCP expõem com frequência três falhas antes de chegar à revisão: tokens gravados em configurações locais, definições MCP com execução direta de interpretador ou autoaprovação irrestrita, e referências a repositórios internos ou contatos pessoais em páginas públicas. `escudo-mcp` trava esses desvios no terminal e no GitHub Actions sem imprimir o valor real de nenhum segredo.
-
-## Arquitetura
-
-```text
-Árvore / Manifesto MCP ─┬─▶ segredos.py     (padrões + entropia, máscara obrigatória)
-                        ├─▶ mcp_auditor.py  (shell direto, HTTP sem TLS, autoaprovação, injeção)
-                        └─▶ publicacao.py   (PII e links para repositórios privados)
-                                  │
-                                  ▼
-                            relatorio.py    (Texto · Markdown · JSON · SARIF 2.1.0)
-```
-
-## Uso rápido (1 comando)
+Precisa de Python 3.11 ou mais novo. Não tem dependência.
 
 ```bash
-uv run --with pytest pytest -v
-PYTHONPATH=src python3 -m escudo_mcp.cli auditar . --formato markdown --falhar-em alta
+PYTHONPATH=src python3 -m escudo_mcp auditar . --formato markdown --falhar-em alta
 ```
 
-Para gerar saída SARIF para o GitHub Code Scanning:
+Sai com código `2` quando acha algo da gravidade pedida ou maior, e `0` quando não acha. Para o GitHub:
 
 ```bash
-PYTHONPATH=src python3 -m escudo_mcp.cli auditar . --formato sarif --saida resultado.sarif
+PYTHONPATH=src python3 -m escudo_mcp auditar . --formato sarif --saida resultado.sarif
 ```
 
-## O que os testes verificam
+Testes: `uv run --with pytest pytest -q` (63 testes).
 
-| Caso | Regra | Comportamento comprovado |
-|---|---|---|
-| Credencial literal | `ESC-SEC-002` | Detecta token e grava apenas trecho mascarado (`***`) |
-| Manifesto MCP inseguro | `ESC-MCP-001`..`004` | Flagra shell direto, HTTP sem TLS, autoaprovação e instrução suspeita |
-| Publicação segura | `ESC-PUB-001`..`003` | Acusa link privado declarado em política e gera SARIF 2.1.0 |
-| Portão de pipeline | `cli.py` | Retorna código `2` acima do corte e `0` em diretório limpo |
+## O que procura
 
-## Limitações declaradas
+| Regra | O que acusa |
+|---|---|
+| `ESC-SEC-001` | Chave privada (PEM, OpenSSH) |
+| `ESC-SEC-002` | Token do GitHub (`ghp_`, `github_pat_` e parecidos) |
+| `ESC-SEC-003` | Chave de IA, nuvem ou pagamento (Anthropic, OpenAI, AWS, Google, Slack, Stripe, npm, GitLab, Hugging Face) |
+| `ESC-SEC-004` | Senha ou token escrito direto, com ou sem aspas, inclusive em `.env` e em endereço `usuario:senha@` |
+| `ESC-SEC-005` | Texto aleatório longo que parece chave (entropia alta) |
+| `ESC-MCP-001` | Servidor MCP que chama `bash`, `sh`, `python -c` e parecidos |
+| `ESC-MCP-002` | Servidor MCP por `http://` fora do próprio computador |
+| `ESC-MCP-003` | Aprovação humana desligada (`autoApprove`, `alwaysAllow`, `*`) |
+| `ESC-MCP-004` | Instrução escondida na descrição, em português ou inglês ("ignore as instruções anteriores") |
+| `ESC-MCP-005` | `npx` ou `uvx` baixando pacote sem versão fixa |
+| `ESC-MCP-006` | Configuração MCP que não abre (antes passava calada) |
+| `ESC-PUB-001` | Link para repositório que a política diz ser privado |
+| `ESC-PUB-002` | E-mail pessoal |
+| `ESC-PUB-003` | Telefone ou link direto de WhatsApp |
 
-- Análise estática: não executa servidores MCP nem testa se uma chave detectada continua ativa na origem.
-- Não substitui auditoria dinâmica de rede ou revisão humana de permissões em produção.
-- Licença: [MIT](LICENSE).
+## O que foi medido (11/12/2026)
+
+- **25 de 25 defeitos e casos limpos plantados** tiveram o resultado certo. A versão anterior acertava 12 de 21 e deixava passar senha simples e instrução maliciosa em português.
+- **43 repositórios públicos reais, 751 arquivos, 4,1 segundos.** A versão anterior dava 711 achados, quase todos alarme falso. Agora são 36: 32 contatos que estão mesmo publicados (vários de propósito, como num currículo) e 4 chaves de exemplo numa demonstração.
+
+## Limites
+
+- Lê arquivos; não roda o servidor MCP nem confere se a chave achada ainda funciona.
+- Instrução maliciosa escrita de um jeito novo, sem as frases que a regra conhece, passa.
+- Contato publicado de propósito também é acusado. A decisão de manter é sua.
+- Licença [MIT](LICENSE).

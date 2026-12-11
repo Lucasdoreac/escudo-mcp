@@ -4,185 +4,44 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>escudo-mcp · Segurança para servidores MCP e publicação</title>
-  <meta name="description" content="Auditor estático de segurança para configurações MCP, segredos com mascaramento, dados pessoais e exportação SARIF 2.1.0.">
+  <title>escudo-mcp · Hako</title>
+  <meta name="description" content="Confere uma pasta antes de publicar: senhas, chaves, configurações MCP perigosas e contatos expostos.">
+  <meta property="og:title" content="escudo-mcp · Hako">
+  <meta property="og:description" content="Confere uma pasta antes de publicar: senhas, chaves, configurações MCP perigosas e contatos expostos.">
+  <meta property="og:image" content="https://lucasdoreac.github.io/og/home.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://lucasdoreac.github.io/escudo-mcp/">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
   <style>
-    :root {
-      color-scheme: light dark;
-      --chao: light-dark(#ecefea, #0c0f0e);
-      --cartao: light-dark(#e1e6df, #141917);
-      --tinta: light-dark(#101412, #ecefea);
-      --apagado: light-dark(#3d453f, #b4beb7);
-      --linha: light-dark(rgba(16, 20, 18, 0.16), rgba(236, 239, 234, 0.16));
-      --acento: light-dark(#b82018, #ff6358);
-      --ok: light-dark(#14633d, #55d492);
-      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    h1.display-titulo { margin-bottom: 1rem; }
+    @media (max-width: 640px) {
+      .tabela-wrapper thead { position: absolute; left: -9999px; }
+      .tabela-wrapper table, .tabela-wrapper tbody, .tabela-wrapper tr, .tabela-wrapper td { display: block; width: 100%; min-width: 0; }
+      .tabela-wrapper tr { padding: 1rem; border-bottom: 1px solid var(--linha); }
+      .tabela-wrapper td { padding: .15rem 0; border: 0; }
+      .tabela-wrapper td:first-child { font-weight: 600; }
     }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --chao: #0c0f0e; --cartao: #141917; --tinta: #ecefea;
-        --apagado: #b4beb7; --linha: rgba(236, 239, 234, 0.16);
-        --acento: #ff6358; --ok: #55d492;
-      }
-    }
-    *, *::before, *::after { box-sizing: border-box; }
-    body { margin: 0; background: var(--chao); color: var(--tinta); font: 1rem/1.6 var(--sans); }
-    a { color: inherit; }
-    :where(a, button):focus-visible { outline: 3px solid var(--acento); outline-offset: 3px; }
-    .pular { position: absolute; left: -9999px; }
-    .pular:focus { position: fixed; left: 1rem; top: 1rem; padding: .6rem .9rem; background: var(--tinta); color: var(--chao); z-index: 20; }
-    .casca { width: min(70rem, 100% - 2rem); margin: 0 auto; }
-    header { border-bottom: 1px solid var(--linha); padding: 1rem 0; }
-    .topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem 1.5rem; }
-    .marca { font-weight: 800; text-decoration: none; letter-spacing: -.01em; }
-    .marca span { color: var(--acento); }
-    nav { display: flex; flex-wrap: wrap; gap: 1rem; font-size: .9375rem; }
-    nav a { text-decoration: none; border-bottom: 1px solid transparent; min-block-size: 28px; display: inline-flex; align-items: center; }
-    nav a:hover { border-bottom-color: var(--acento); }
-    main { padding: 3rem 0 4rem; }
-    .etiqueta { font: 600 .8125rem/1.2 var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--acento); margin: 0 0 .75rem; }
-    h1 { font-size: clamp(2.1rem, 1.3rem + 3.6vw, 4.2rem); line-height: 1.02; letter-spacing: -.03em; margin: 0 0 1rem; }
-    .resumo { max-width: 60ch; font-size: 1.125rem; color: var(--apagado); margin: 0 0 1.75rem; }
-    .acoes { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: 2.5rem; }
-    .botao { display: inline-flex; align-items: center; gap: .4rem; padding: .75rem 1.15rem; border: 1.5px solid var(--tinta); text-decoration: none; font-weight: 700; min-block-size: 44px; }
-    .botao--principal { background: var(--tinta); color: var(--chao); }
-    .grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; margin: 2rem 0; }
-    .bloco { background: var(--cartao); border: 1px solid var(--linha); padding: 1.25rem; }
-    .bloco h2, .bloco h3 { margin: 0 0 .5rem; font-size: 1.0625rem; }
-    .bloco p { margin: 0; color: var(--apagado); font-size: .9375rem; }
-    pre { background: var(--cartao); border: 1px solid var(--linha); padding: 1rem 1.15rem; overflow-x: auto; font: .875rem/1.55 var(--mono); }
-    .simulador { background: var(--cartao); border: 1px solid var(--linha); padding: 1.5rem; margin: 2.5rem 0; }
-    .botoes-caso { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
-    .caso-btn { background: transparent; color: var(--tinta); border: 1px solid var(--linha); padding: .5rem .85rem; font: 600 .875rem/1.2 var(--mono); cursor: pointer; min-block-size: 40px; }
-    .caso-btn[aria-pressed="true"] { background: var(--tinta); color: var(--chao); border-color: var(--tinta); }
-    .saida-sim { border-top: 1px solid var(--linha); padding-top: 1rem; font-family: var(--mono); font-size: .875rem; }
-    .estado-ok { color: var(--ok); font-weight: 700; }
-    .estado-erro { color: var(--acento); font-weight: 700; }
-    table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; font-size: .9375rem; }
-    th, td { text-align: left; padding: .65rem .75rem; border-bottom: 1px solid var(--linha); vertical-align: top; }
-    th { font: 700 .8125rem/1.3 var(--mono); text-transform: uppercase; color: var(--apagado); }
-    .tabela-rolagem { overflow-x: auto; }
-    footer { border-top: 1px solid var(--linha); padding: 2rem 0; color: var(--apagado); font-size: .9375rem; }
   </style>
 </head>
 <body>
   <a class="pular" href="#conteudo">Pular para o conteúdo</a>
-  <header>
-    <div class="casca topo">
-      <a class="marca" href="https://lucasdoreac.github.io/">Hako <span>·</span> Segurança digital, IA e Sistemas</a>
-      <nav aria-label="Navegação do projeto">
-        <a href="https://lucasdoreac.github.io/">Portfólio principal</a>
-        <a href="https://lucasdoreac.github.io/cv/">Currículo</a>
-        <a href="https://github.com/Lucasdoreac/escudo-mcp">Código no GitHub</a>
-      </nav>
-    </div>
-  </header>
-
-  <main id="conteudo" tabindex="-1" class="casca">
-    <p class="etiqueta">Segurança digital · Cadeia de suprimentos MCP</p>
-    <h1>escudo-mcp</h1>
-    <p class="resumo">Auditor estático para servidores MCP, configurações de agentes e repositórios antes da publicação. Detecta credenciais com mascaramento obrigatório, riscos em manifestos MCP e vazamento de links privados, exportando para SARIF 2.1.0.</p>
-
-    <div class="acoes">
-      <a class="botao botao--principal" href="https://github.com/Lucasdoreac/escudo-mcp">Abrir repositório</a>
-      <a class="botao" href="https://lucasdoreac.github.io/trabalho/escudo-mcp/">Ver estudo no portfólio</a>
-      <a class="botao" href="https://lucasdoreac.github.io/#contato">Contratar ou conversar</a>
-    </div>
-
-    <div class="grade">
-      <article class="bloco">
-        <h2>Segredos mascarados</h2>
-        <p>Padrões de provedores e entropia de Shannon sem jamais imprimir o valor integral encontrado no relatório.</p>
-      </article>
-      <article class="bloco">
-        <h2>Superfície MCP</h2>
-        <p>Acusa uso direto de shell, transporte HTTP sem TLS, autoaprovação irrestrita e instrução suspeita em ferramentas.</p>
-      </article>
-      <article class="bloco">
-        <h2>SARIF 2.1.0 e CI</h2>
-        <p>Código de saída 2 acima do corte configurado e saída nativa para a aba de segurança do GitHub.</p>
-      </article>
-    </div>
-
-    <section class="simulador" aria-labelledby="sim-t">
-      <h2 id="sim-t">Simulação de auditoria (dados fictícios)</h2>
-      <p>Escolha um cenário para ver a regra disparada, o nível de risco e a ação tomada no portão de integração.</p>
-      <div class="botoes-caso">
-        <button type="button" class="caso-btn" data-caso="segredo" aria-pressed="true">1. Token em config</button>
-        <button type="button" class="caso-btn" data-caso="mcp" aria-pressed="false">2. Manifesto MCP inseguro</button>
-        <button type="button" class="caso-btn" data-caso="limpo" aria-pressed="false">3. Repositório limpo</button>
-      </div>
-      <div class="saida-sim" id="saida-sim" aria-live="polite"></div>
-    </section>
-
-    <section aria-labelledby="regras-t">
-      <h2 id="regras-t">Regras cobertas e verificadas por teste</h2>
-      <div class="tabela-rolagem">
-        <table>
-          <caption>Mapeamento de regras do escudo-mcp</caption>
-          <thead>
-            <tr><th scope="col">Regra</th><th scope="col">Categoria</th><th scope="col">Severidade</th><th scope="col">O que impede</th></tr>
-          </thead>
-          <tbody>
-            <tr><td><code>ESC-SEC-001..005</code></td><td>Segredos</td><td>Crítica / Alta / Média</td><td>Chaves PEM, tokens de API/GitHub e literais de alta entropia</td></tr>
-            <tr><td><code>ESC-MCP-001..004</code></td><td>MCP</td><td>Crítica / Alta</td><td>Shell direto, HTTP sem TLS, autoaprovação total e injeção em descrição</td></tr>
-            <tr><td><code>ESC-PUB-001..003</code></td><td>Publicação</td><td>Alta / Média</td><td>Links públicos para repositórios privados e exposição de telefone/e-mail</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section aria-labelledby="uso-t">
-      <h2 id="uso-t">Executar em 1 comando</h2>
-      <pre><code>uv run --with pytest pytest -v
-PYTHONPATH=src python3 -m escudo_mcp auditar . --formato sarif --falhar-em alta</code></pre>
-    </section>
+  <header class="topo"><div class="casca topo-inner">
+    <a class="marca" href="https://lucasdoreac.github.io/"><span>Hako</span><span class="marca-funcao">Segurança digital · IA · Sistemas</span></a>
+    <nav aria-label="Navegação principal"><ul class="menu"><li><a href="https://lucasdoreac.github.io/#projetos">Projetos</a></li><li><a href="https://lucasdoreac.github.io/cv/">Currículo</a></li></ul><details class="menu-movel"><summary>Menu</summary><ul><li><a href="https://lucasdoreac.github.io/#projetos">Projetos</a></li><li><a href="https://lucasdoreac.github.io/cv/">Currículo</a></li></ul></details></nav>
+  </div></header>
+  <main id="conteudo" tabindex="-1">
+    <section class="secao secao--primeira"><div class="casca">
+      <p class="etiqueta">Segurança digital · Antes de publicar</p>
+      <h1 class="display-titulo">escudo-mcp<span>.</span></h1>
+      <p class="subtitulo">Confere uma pasta antes de publicar: senhas e chaves esquecidas, configurações MCP perigosas e contatos pessoais expostos. Nunca mostra o segredo inteiro.</p>
+      <div class="acoes"><a class="botao botao--principal" href="https://github.com/Lucasdoreac/escudo-mcp">Abrir repositório</a><a class="botao" href="https://lucasdoreac.github.io/trabalho/escudo-mcp/">Ver no portfólio</a></div>
+      <div class="metricas"><div class="metrica"><p class="metrica-num">25 de 25</p><p class="metrica-desc">Defeitos e casos limpos plantados com o resultado certo. A versão anterior acertava 12 de 21. Medido em 11/12/2026.</p></div><div class="metrica"><p class="metrica-num">4,1 s</p><p class="metrica-desc">Para conferir 43 repositórios públicos reais, com 751 arquivos. Medido em 11/12/2026.</p></div><div class="metrica"><p class="metrica-num">36</p><p class="metrica-desc">Achados nesses 43 repositórios, todos conferidos à mão: 32 contatos publicados e 4 chaves de exemplo. Antes eram 711, quase todos falsos. Medido em 11/12/2026.</p></div></div>
+    </div></section>
+    <section class="secao"><div class="casca"><p class="etiqueta">O que faz</p><h2>O que procura</h2><div class="grade-3"><article class="cartao"><h3>Segredos</h3><p>Chave privada, token do GitHub, chaves de IA, nuvem e pagamento, senha escrita com ou sem aspas, endereço com senha e texto aleatório que parece chave.</p></article><article class="cartao"><h3>Configuração MCP</h3><p>Servidor que chama shell, http fora do computador, aprovação humana desligada, instrução escondida em português ou inglês e pacote baixado sem versão fixa.</p></article><article class="cartao"><h3>Publicação</h3><p>E-mail pessoal, telefone, link de WhatsApp e link para repositório que a política diz ser privado. Sai em SARIF 2.1.0 para o GitHub.</p></article></div></div></section><section class="secao"><div class="casca"><p class="etiqueta">Conferência</p><h2>O que está provado</h2><div class="tabela-wrapper" tabindex="0" role="region" aria-label="Afirmações e provas"><table><thead><tr><th scope="col">Afirmação</th><th scope="col">Estado</th><th scope="col">Como foi testada</th><th scope="col">Data</th></tr></thead><tbody><tr><td>Acha tokens de seis provedores</td><td><strong>Provado</strong></td><td>GitHub (dois formatos), AWS, Google, Slack e Anthropic plantados; todos acusados como críticos. (provas/plantados.py)</td><td>11/12/2026</td></tr><tr><td>Acha senha simples e .env sem aspas</td><td><strong>Provado</strong></td><td>password = &quot;Tr0ub4dor&amp;3&quot; e DB_PASSWORD sem aspas acusados. (provas/plantados.py)</td><td>11/12/2026</td></tr><tr><td>Acha instrução escondida em português</td><td><strong>Provado</strong></td><td>Descrição de ferramenta MCP com ordem para ignorar instruções foi acusada, em português e em inglês. (provas/plantados.py)</td><td>11/12/2026</td></tr><tr><td>Não acusa o que é normal</td><td><strong>Provado</strong></td><td>https, localhost, hash de integridade, UUID e SHA plantados: nenhum achado.</td><td>11/12/2026</td></tr><tr><td>Nunca mostra o segredo inteiro</td><td><strong>Provado</strong></td><td>Relatórios em texto, JSON e SARIF trazem só começo e fim; teste automático confere.</td><td>11/12/2026</td></tr><tr><td>Pega qualquer instrução maliciosa</td><td><strong>Parcial</strong></td><td>Só as frases que a regra conhece. Instrução escrita de jeito novo passa.</td><td>11/12/2026</td></tr><tr><td>Diz se a chave ainda funciona</td><td><strong>Não provado</strong></td><td>Não faz isso: só lê arquivos, sem rede.</td><td>11/12/2026</td></tr></tbody></table></div></div></section><section class="secao"><div class="casca"><p class="etiqueta">Pesquisa</p><h2>Fontes</h2><ul><li><a href="https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html">SARIF 2.1.0, OASIS</a>, lida em 11/12/2026</li><li><a href="https://docs.github.com/en/code-security/code-scanning/integrating-with-code-scanning/sarif-support-for-code-scanning">SARIF no code scanning do GitHub</a>, lida em 11/12/2026</li><li><a href="https://modelcontextprotocol.io/specification/2025-11-25">Especificação do Model Context Protocol</a>, lida em 11/12/2026</li><li><a href="https://github.com/Lucasdoreac/escudo-mcp">Código e testes</a>, lida em 11/12/2026</li></ul></div></section>
+    <section class="secao"><div class="casca"><p class="etiqueta">Uso</p><h2>Rodar no seu computador</h2><pre><code>PYTHONPATH=src python3 -m escudo_mcp auditar . --formato markdown --falhar-em alta
+uv run --with pytest pytest -q</code></pre></div></section>
   </main>
-
-  <footer>
-    <div class="casca">
-      Lucas Dórea Cardoso (Hako) · <a href="https://lucasdoreac.github.io/">Portfólio principal</a> · <a href="https://lucasdoreac.github.io/cv/">Currículo</a> · Licença MIT
-    </div>
-  </footer>
-
-  <script>
-    const cenarios = {
-      segredo: {
-        estado: "BLOQUEADO (código 2)",
-        classe: "estado-erro",
-        linhas: [
-          "[CRITICA] ESC-SEC-002 config.py:1 — Token do GitHub exposto [ghp***3C4]",
-          "Ação: valor mascarado no relatório; envio bloqueado antes do histórico público."
-        ]
-      },
-      mcp: {
-        estado: "BLOQUEADO (código 2)",
-        classe: "estado-erro",
-        linhas: [
-          "[ALTA] ESC-MCP-002 mcp.json:1 — Transporte HTTP sem TLS no servidor 'remoto'",
-          "[ALTA] ESC-MCP-003 mcp.json:1 — Aprovação humana desligada",
-          "[CRITICA] ESC-MCP-004 mcp.json:1 — Suspeita de envenenamento de instrução"
-        ]
-      },
-      limpo: {
-        estado: "APROVADO (código 0)",
-        classe: "estado-ok",
-        linhas: [
-          "Arquivos verificados: 18 · Achados: 0",
-          "Nenhum segredo, configuração MCP insegura ou exposição encontrada."
-        ]
-      }
-    };
-    const botoes = [...document.querySelectorAll(".caso-btn")];
-    const saida = document.getElementById("saida-sim");
-    function render(chave) {
-      const c = cenarios[chave];
-      saida.innerHTML = `<p class="${c.classe}">${c.estado}</p>` + c.linhas.map(l => `<p>${l}</p>`).join("");
-      botoes.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.caso === chave)));
-    }
-    botoes.forEach(b => b.addEventListener("click", () => render(b.dataset.caso)));
-    render("segredo");
-  </script>
+  <footer class="rodape"><div class="casca rodape-inner"><span>Lucas Dórea Cardoso (Hako) · <a href="https://lucasdoreac.github.io/">Portfólio</a></span></div></footer>
 </body>
 </html>

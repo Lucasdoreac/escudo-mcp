@@ -9,7 +9,7 @@ from typing import Iterable
 from .modelos import Achado, Severidade
 
 PADRAO_EMAIL_PESSOAL = re.compile(r"\b[a-zA-Z0-9._%+-]+@(?:gmail|hotmail|outlook|yahoo|icloud|proton)\.[a-z]{2,}\b", re.I)
-PADRAO_TELEFONE_BR = re.compile(r"(?:\+?55\s*)?(?:\(?\d{2}\)?\s*)(?:9\d{4}|\d{4})-\d{4}\b")
+PADRAO_TELEFONE_BR = re.compile(r"(?<!\d)(?:\+?55\s*)?(?:\(?\d{2}\)?\s*)(?:9\d{4}|\d{4})-\d{4}\b")
 PADRAO_WA_ME = re.compile(r"https?://(?:wa\.me|api\.whatsapp\.com)/\d{10,15}", re.I)
 
 
