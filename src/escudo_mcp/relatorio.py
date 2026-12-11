@@ -17,9 +17,11 @@ def formatar_texto(relatorio: RelatorioAuditoria) -> str:
         f"Achados: {len(relatorio.achados)} "
         f"(crítica={contagem['critica']}, alta={contagem['alta']}, média={contagem['media']}, baixa={contagem['baixa']})",
     ]
+    if relatorio.nao_lidos:
+        linhas.append(f"Não lidos: {', '.join(relatorio.nao_lidos)}")
     for a in relatorio.achados:
         trecho = f" [{a.trecho_mascarado}]" if a.trecho_mascarado else ""
-        linhas.append(f"- [{a.severidade.value.upper()}] {a.regra_id} {a.arquivo}:{a.linha} — {a.titulo}{trecho}")
+        linhas.append(f"- [{a.severidade.value.upper()}] {a.regra_id} {a.arquivo}:{a.linha}: {a.titulo}{trecho}")
     return "\n".join(linhas)
 
 
@@ -88,7 +90,7 @@ def formatar_sarif(relatorio: RelatorioAuditoria) -> dict[str, Any]:
                 "tool": {
                     "driver": {
                         "name": "escudo-mcp",
-                        "version": "0.1.0",
+                        "version": "0.2.0",
                         "rules": list(regras_vistas.values()),
                     }
                 },

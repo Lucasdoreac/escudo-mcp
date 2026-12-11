@@ -61,6 +61,7 @@ class RelatorioAuditoria:
     alvo: str
     arquivos_verificados: int
     achados: list[Achado] = field(default_factory=list)
+    nao_lidos: list[str] = field(default_factory=list)
 
     def contar_por_severidade(self) -> dict[str, int]:
         contagem = {s.value: 0 for s in Severidade}
@@ -75,6 +76,7 @@ class RelatorioAuditoria:
         return {
             "alvo": self.alvo,
             "arquivos_verificados": self.arquivos_verificados,
+            "nao_lidos": self.nao_lidos,
             "total_achados": len(self.achados),
             "por_severidade": self.contar_por_severidade(),
             "achados": [a.para_dict() for a in self.achados],

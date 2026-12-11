@@ -1,0 +1,119 @@
+{
+ "titulo": "escudo-mcp",
+ "etiqueta": "Segurança digital · Antes de publicar",
+ "endereco": "https://lucasdoreac.github.io/escudo-mcp/",
+ "resumo": "Confere uma pasta antes de publicar: senhas e chaves esquecidas, configurações MCP perigosas e contatos pessoais expostos. Nunca mostra o segredo inteiro.",
+ "descricao": "Confere uma pasta antes de publicar: senhas, chaves, configurações MCP perigosas e contatos expostos.",
+ "acoes": [
+  {
+   "texto": "Abrir repositório",
+   "url": "https://github.com/Lucasdoreac/escudo-mcp"
+  },
+  {
+   "texto": "Ver no portfólio",
+   "url": "https://lucasdoreac.github.io/trabalho/escudo-mcp/"
+  }
+ ],
+ "numeros": [
+  {
+   "valor": "25 de 25",
+   "texto": "Defeitos e casos limpos plantados com o resultado certo. A versão anterior acertava 12 de 21.",
+   "prova": "provas/plantados.py",
+   "data": "2026-12-11"
+  },
+  {
+   "valor": "4,1 s",
+   "texto": "Para conferir 43 repositórios públicos reais, com 751 arquivos.",
+   "prova": "auditar_caminho nos 43 clones",
+   "data": "2026-12-11"
+  },
+  {
+   "valor": "36",
+   "texto": "Achados nesses 43 repositórios, todos conferidos à mão: 32 contatos publicados e 4 chaves de exemplo. Antes eram 711, quase todos falsos.",
+   "prova": "triagem manual dos achados",
+   "data": "2026-12-11"
+  }
+ ],
+ "titulo_cartoes": "O que procura",
+ "cartoes": [
+  {
+   "titulo": "Segredos",
+   "texto": "Chave privada, token do GitHub, chaves de IA, nuvem e pagamento, senha escrita com ou sem aspas, endereço com senha e texto aleatório que parece chave."
+  },
+  {
+   "titulo": "Configuração MCP",
+   "texto": "Servidor que chama shell, http fora do computador, aprovação humana desligada, instrução escondida em português ou inglês e pacote baixado sem versão fixa."
+  },
+  {
+   "titulo": "Publicação",
+   "texto": "E-mail pessoal, telefone, link de WhatsApp e link para repositório que a política diz ser privado. Sai em SARIF 2.1.0 para o GitHub."
+  }
+ ],
+ "afirmacoes": [
+  {
+   "texto": "Acha tokens de seis provedores",
+   "estado": "provado",
+   "prova": "GitHub (dois formatos), AWS, Google, Slack e Anthropic plantados; todos acusados como críticos. (provas/plantados.py)",
+   "data": "2026-12-11"
+  },
+  {
+   "texto": "Acha senha simples e .env sem aspas",
+   "estado": "provado",
+   "prova": "password = \"Tr0ub4dor&3\" e DB_PASSWORD sem aspas acusados. (provas/plantados.py)",
+   "data": "2026-12-11"
+  },
+  {
+   "texto": "Acha instrução escondida em português",
+   "estado": "provado",
+   "prova": "Descrição de ferramenta MCP com ordem para ignorar instruções foi acusada, em português e em inglês. (provas/plantados.py)",
+   "data": "2026-12-11"
+  },
+  {
+   "texto": "Não acusa o que é normal",
+   "estado": "provado",
+   "prova": "https, localhost, hash de integridade, UUID e SHA plantados: nenhum achado.",
+   "data": "2026-12-11"
+  },
+  {
+   "texto": "Nunca mostra o segredo inteiro",
+   "estado": "provado",
+   "prova": "Relatórios em texto, JSON e SARIF trazem só começo e fim; teste automático confere.",
+   "data": "2026-12-11"
+  },
+  {
+   "texto": "Pega qualquer instrução maliciosa",
+   "estado": "parcial",
+   "prova": "Só as frases que a regra conhece. Instrução escrita de jeito novo passa.",
+   "data": "2026-12-11"
+  },
+  {
+   "texto": "Diz se a chave ainda funciona",
+   "estado": "não provado",
+   "prova": "Não faz isso: só lê arquivos, sem rede.",
+   "data": "2026-12-11"
+  }
+ ],
+ "fontes": [
+  {
+   "nome": "SARIF 2.1.0, OASIS",
+   "url": "https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html",
+   "data": "2026-12-11"
+  },
+  {
+   "nome": "SARIF no code scanning do GitHub",
+   "url": "https://docs.github.com/en/code-security/code-scanning/integrating-with-code-scanning/sarif-support-for-code-scanning",
+   "data": "2026-12-11"
+  },
+  {
+   "nome": "Especificação do Model Context Protocol",
+   "url": "https://modelcontextprotocol.io/specification/2025-11-25",
+   "data": "2026-12-11"
+  },
+  {
+   "nome": "Código e testes",
+   "url": "https://github.com/Lucasdoreac/escudo-mcp",
+   "data": "2026-12-11"
+  }
+ ],
+ "comando": "PYTHONPATH=src python3 -m escudo_mcp auditar . --formato markdown --falhar-em alta\nuv run --with pytest pytest -q"
+}
