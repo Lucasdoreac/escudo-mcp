@@ -20,7 +20,11 @@ Sai com código `2` quando acha algo da gravidade pedida ou maior, e `0` quando 
 PYTHONPATH=src python3 -m escudo_mcp auditar . --formato sarif --saida resultado.sarif
 ```
 
-Testes: `uv run --with pytest pytest -q` (63 testes).
+Testes: `uv run --with pytest pytest -q` (72 testes em 11/12/2026).
+
+## Integração com o Harness²
+
+Em 11/12/2026, o Escudo recusou 12 propostas antes da execução e impediu a gravação de uma lição contaminada no ciclo local do Harness². Rode `./provas/rodar.sh` para repetir os testes e as duas provas sem rede. Os pré-requisitos e o exemplo de uso estão no [guia do Harness²](docs/HARNESS2.md).
 
 ## O que procura
 

@@ -19,9 +19,10 @@ certos = total = 0
 
 def caso(nome, texto, arquivo="x.py", defeito=True):
     global certos, total
-    pasta = Path(tempfile.mkdtemp())
-    (pasta / arquivo).write_text(texto)
-    achados = auditar_caminho(pasta).achados
+    with tempfile.TemporaryDirectory() as local:
+        pasta = Path(local)
+        (pasta / arquivo).write_text(texto)
+        achados = auditar_caminho(pasta).achados
     ok = bool(achados) == defeito
     certos, total = certos + ok, total + 1
     print("ok    " if ok else "ERRO  ", nome, [(a.regra_id, a.severidade.value) for a in achados])

@@ -18,7 +18,7 @@ pasta ou arquivo ─┬─▶ segredos.py     padrões de provedor, atribuição
 
 ## 3. Requisitos e testes que os provam
 
-Todos os testes ficam em `tests/test_escudo.py`.
+Os testes ficam em `tests/test_escudo.py` e `tests/test_propostas.py`.
 
 | Código | Requisito | Teste |
 |---|---|---|
@@ -28,6 +28,7 @@ Todos os testes ficam em `tests/test_escudo.py`.
 | `RF-04` | Gerar SARIF 2.1.0 e sair com `2` quando houver achado igual ou acima do corte (`--falhar-em`). | `test_detecta_link_privado_e_gera_sarif`, `test_cli_bloqueia_quando_excede_corte` |
 | `RF-05` | Não acusar o que é normal: hash de integridade, UUID, `https`, `localhost`, arquivos de trava de pacote. | `test_nao_acusa_o_que_e_normal` |
 | `RF-06` | Não zerar a auditoria por engano nem aceitar alvo que não existe. | `test_pasta_com_nome_ignorado_acima_do_alvo_nao_zera_a_auditoria`, `test_alvo_inexistente_e_erro` |
+| `RF-07` | Recusar propostas com padrões conhecidos antes da execução e auditar a árvore e a lição antes de gravar na biblioteca do Harness². | `test_recusa_sem_repetir_conteudo`, `test_aceita_script_de_calculo`, `provas/ciclo.py` |
 
 ## 4. Requisitos não funcionais
 
@@ -40,6 +41,8 @@ Todos os testes ficam em `tests/test_escudo.py`.
 |---|---|---|
 | 11/12/2026 | 25 defeitos e casos limpos plantados (tokens de seis provedores, senha simples, `.env`, chave PEM, MCP com shell, http, injeção em português e inglês, `npx` sem versão, autoaprovação, cinco casos limpos) | 25 certos. Versão anterior: 12 de 21. |
 | 11/12/2026 | 43 repositórios públicos do autor, 751 arquivos | 36 achados em 4,1 s: 32 contatos publicados de fato, 4 chaves de exemplo. Versão anterior: 711 achados, quase todos falsos. |
+
+Em 11/12/2026, a prova com o Harness² fez 16 execuções locais, recusou 12 propostas e confirmou uma lição gravada e uma recusada. Consulte o [alcance da integração](docs/HARNESS2.md).
 
 ## 6. Limites
 
