@@ -15,4 +15,4 @@ jobs:
         with:
           python-version: "3.12"
       - run: uv run --with pytest pytest -v
-      - run: PYTHONPATH=src python3 -m escudo_mcp.cli auditar . --falhar-em alta
+      - run: PYTHONPATH=src python3 -m escudo_mcp.cli auditar . --politica escudo-politica.json --falhar-em alta
