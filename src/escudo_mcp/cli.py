@@ -73,7 +73,14 @@ def main(argv: list[str] | None = None) -> int:
     if not args.alvo.exists():
         print(f"Alvo não encontrado: {args.alvo}", file=sys.stderr)
         return 1
-    politica = _carregar_politica(args.politica)
+    caminho_politica = args.politica
+    if caminho_politica is None:
+        raiz = args.alvo if args.alvo.is_dir() else args.alvo.parent
+        candidata = raiz / "escudo-politica.json"
+        if candidata.is_file():
+            caminho_politica = candidata
+            print(f"Política: {candidata}", file=sys.stderr)
+    politica = _carregar_politica(caminho_politica)
     privados = politica.get("repos_privados", [])
     corte_txt = args.falhar_em or str(politica.get("falhar_em", "alta"))
     corte = Severidade(corte_txt)
